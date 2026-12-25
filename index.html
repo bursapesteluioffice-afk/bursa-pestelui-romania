@@ -39,5 +39,5 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 (async()=>{try{user=(await api('/me')).user}catch{}drawUser();loadListings();})();
 </script><script>
 /* Statistici agregate de trafic: fără IP, cookie-uri sau identificatori individuali. */
-fetch('https://bursa-pestelui-api.onrender.com/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:location.pathname+location.hash}),keepalive:true}).catch(()=>{});
+function trackPage(){fetch('https://bursa-pestelui-api.onrender.com/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:location.pathname+(location.hash||'/acasa')}),keepalive:true}).catch(()=>{});}trackPage();window.addEventListener('hashchange',trackPage);
 </script></body></html>
