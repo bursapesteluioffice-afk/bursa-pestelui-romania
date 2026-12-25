@@ -37,4 +37,7 @@ async function loadListings(){const q=new URLSearchParams({species:document.getE
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 ['species','county','ptype','origin'].forEach(id=>document.getElementById(id).addEventListener('change',loadListings));
 (async()=>{try{user=(await api('/me')).user}catch{}drawUser();loadListings();})();
+</script><script>
+/* Statistici agregate de trafic: fără IP, cookie-uri sau identificatori individuali. */
+fetch('https://bursa-pestelui-api.onrender.com/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:location.pathname+location.hash}),keepalive:true}).catch(()=>{});
 </script></body></html>
