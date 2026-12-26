@@ -1,5 +1,6 @@
 import express from "express";
 import session from "express-session";
+import connectPgSimple from "connect-pg-simple";
 import bcrypt from "bcryptjs";
 import pg from "pg";
 import path from "path";
@@ -9,7 +10,7 @@ app.set("trust proxy",1);
 const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_URL?{rejectUnauthorized:false}:false});
 const allowedOrigins=["https://bursa-pestelui-romania.onrender.com"];
 app.use((req,res,next)=>{const origin=req.headers.origin;if(allowedOrigins.includes(origin)){res.setHeader("Access-Control-Allow-Origin",origin);res.setHeader("Vary","Origin");res.setHeader("Access-Control-Allow-Credentials","true");res.setHeader("Access-Control-Allow-Headers","Content-Type");res.setHeader("Access-Control-Allow-Methods","GET,POST,PATCH,OPTIONS");}if(req.method==="OPTIONS")return res.sendStatus(204);next();});
-app.use(express.json());app.use(session({secret:process.env.SESSION_SECRET||"change-this-session-secret",resave:false,saveUninitialized:false,cookie:{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",maxAge:7*864e5}}));
+app.use(express.json());const PgSession=connectPgSimple(session);app.use(session({store:new PgSession({pool,tableName:"user_sessions",createTableIfMissing:true}),secret:process.env.SESSION_SECRET||"change-this-session-secret",resave:false,saveUninitialized:false,cookie:{httpOnly:true,sameSite:"none",secure:true,maxAge:7*864e5}}));
 async function init(){await pool.query(`CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY,name TEXT NOT NULL,email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('supplier','buyer','admin')),company TEXT,created_at TIMESTAMPTZ DEFAULT now());CREATE TABLE IF NOT EXISTS listings(id SERIAL PRIMARY KEY,user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,species TEXT NOT NULL,product_type TEXT NOT NULL CHECK(product_type IN ('viu','proaspat','congelat')),origin_type TEXT NOT NULL CHECK(origin_type IN ('captura','acvacultura')),county TEXT NOT NULL,quantity_kg NUMERIC(12,2) NOT NULL CHECK(quantity_kg>0),price_per_kg NUMERIC(12,2),description TEXT,active BOOLEAN DEFAULT true,created_at TIMESTAMPTZ DEFAULT now());CREATE TABLE IF NOT EXISTS analytics_daily(day DATE NOT NULL,path TEXT NOT NULL,views INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,path));`);}
 const safe=u=>({id:u.id,name:u.name,email:u.email,role:u.role,company:u.company});
 const auth=(req,res,next)=>req.session.user?next():res.status(401).json({error:"Autentificare necesară."});
